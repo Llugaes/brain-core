@@ -2,6 +2,14 @@
 
 这里是程序主本。scripts、templates、installer 和 tools 可在独立检出中维护。日常学习和个人规则不写进本仓库。签名私钥由发布者在仓库外保管，普通协作者不持有该密钥。
 
+## macOS 和 Linux 的 Codex 学习
+
+`codex_learning.py` 从用户选定的源码生成以内容摘要命名的本地 Python 程序包。它复用 Codex 的用户级 Hook 清单、信任校验和工程识别。安装和学习数据在当前 Codex 主目录的 `mybrain-learning` 下，独立于 Windows 安装包的签名升级通道。调整公共内核时仍按下文完成签名和质量门禁。
+
+`learning_hook.py` 在独立解释器中为共享模块提供 Fernet 加解密。提交时按会话、轮次和工程暂存筛选后的输入并召回，匹配到 Stop 才进入提炼队列。按原状态保留撤回和隐私拦截，只为通过检查的 POSIX 索引记录补充密文。后台进程复用 `semantic_raw.drain`、`semantic_budget.charged`、`semantic_worker.invoke`，提问时用 `semantic_index.semantic_offer` 在本机召回。更新依赖模块时复核安装器的模块清单。
+
+在一次性的空白 macOS 或 Linux 账户上按 `.github/workflows/portable.yml` 准备依赖，再运行 `MYBRAIN_DISPOSABLE_TEST=yes python3 -I -B -u tests/codex_smoke.py`。该测试会实际写入用户 Hook 和测试记录，仅适用于可销毁的环境。检查两次独立的 Codex 请求、后台提炼、同项目召回、暂停、排除、撤回和卸载。模型响应由回环地址提供，真实账号上的模型判断和桌面端体验需另行验证。
+
 ## 通用版
 
 根目录的 `mybrain.py` 直接从源码运行，和 Windows 安装包共用 `scripts/brain_library.py`、`memory_index.py`、`memory_read.py`。每个进程只绑定一个笔记目录，临时设置里的参考目录为空。MCP 工具的声明和调用共用参数白名单，避免将个人学习状态带入通用客户端。

@@ -5,10 +5,11 @@ on:
     branches: [main]
     paths:
       - mybrain.py
-      - scripts/brain_library.py
-      - scripts/memory_index.py
-      - scripts/memory_read.py
+      - codex_learning.py
+      - learning_hook.py
+      - scripts/*.py
       - tests/test_mybrain.py
+      - tests/codex_smoke.py
       - .github/workflows/portable.yml
 
 permissions:
@@ -21,7 +22,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 5
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -30,3 +31,13 @@ jobs:
         with:
           python-version: '3.13'
       - run: python -B -X utf8 -m unittest discover -s tests -p test_mybrain.py -v
+      - name: Learn and recall in two Codex sessions with loopback responses
+        if: runner.os != 'Windows'
+        env:
+          MYBRAIN_DISPOSABLE_TEST: 'yes'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-audit --no-fund @openai/codex@0.180.0
+          export PATH="$RUNNER_TEMP/cli/node_modules/.bin:$PATH"
+          python -m venv "$RUNNER_TEMP/learning"
+          "$RUNNER_TEMP/learning/bin/python" -m pip install --only-binary=:all: "cryptography>=45"
+          "$RUNNER_TEMP/learning/bin/python" -I -B -u tests/codex_smoke.py

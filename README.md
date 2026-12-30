@@ -1,13 +1,66 @@
-# MyBrain · 本地 Markdown 外脑
+# MyBrain · 让 Codex 记住项目约定
 
-想查「周报遇到节假日怎么交」？MyBrain 能从你的 Markdown 笔记里找出原话，标出文件名和行号。你可以直接在终端里查，也可以让支持本地 MCP 的助手帮你找。
+开启自动学习后，MyBrain 会在后台整理你的决定和纠正，在相关问题出现时把有依据的经验交给 Codex 参考。
 
-| 选择 | 适用环境 | 可以做什么 |
-| --- | --- | --- |
-| [通用版](#通用版) | macOS、Linux、Windows，Python 3.10+ | 离线检索、回读原文、接入本地 stdio MCP 客户端 |
-| [Windows 安装包](#交给-codex-安装) | Windows x64，Codex 桌面端和 GitHub CLI | 查笔记、签名自动升级，按需开启自动学习和跨设备同步 |
+比如，今天在项目里定下「订单导出每个文件最多装 730 条记录，表头另算」。过几天新开对话，就可以直接问「按上次的规则，1500 条记录怎么拆？」
+
+| 我想做什么 | 从这里开始 |
+| --- | --- |
+| 让 Mac 或 Linux 上的 Codex 自动学习 | [安装 Codex 学习功能](#macos-和-linux-自动学习) · Python 3.11+ 和已登录的 Codex CLI |
+| 在 Windows x64 上自动学习、管理笔记和同步 | [Windows 安装包](#交给-codex-安装) · Codex 桌面端和 GitHub CLI |
+| 在任一系统上搜索 Markdown 笔记、回读原文或接入 MCP | [通用版](#通用版) · Python 3.10+，本机离线检索 |
+
+## macOS 和 Linux 自动学习
+
+**开启一次，之后直接用 Codex。** 新 Git 仓库和普通项目目录会自动识别。项目经验只在原项目里使用。默认聊天之间，只有话题和前提能对上时才会提示之前的决定。你可以随时暂停学习或排除某个目录。
+
+开启后，MyBrain 会处理新提交的消息和同一轮的简短答复。筛选通过的片段会通过你的 Codex 账号交给模型提炼，消耗账号额度。它会跳过检测到的敏感信息。涉及保密内容时，请提前排除目录或暂停。安装前的历史会话不会被扫描。
+
+可以把这段话直接发给能操作本机的 Codex。
+
+```text
+https://github.com/Llugaes/brain-core
+请按 README 的 macOS 和 Linux 步骤为当前用户开启 Codex 自动学习。
+我同意用我的 Codex 额度处理筛选后的新对话片段。请检查两条 Hook 的信任状态，
+告诉我怎么验证第一次学习、暂停学习和排除目录。
+```
+
+### 自己安装
+
+先用 `codex --version` 和 `codex login status` 检查 CLI 和登录状态。需要支持 `UserPromptSubmit`、`Stop` 和 Hook 信任管理的 Codex，自动测试使用 0.180.0。克隆仓库或[下载源码 ZIP](https://github.com/Llugaes/brain-core/archive/refs/heads/main.zip) 解压，确认来源和版本后，在有 `codex_learning.py` 的目录运行。
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install --only-binary=:all: "cryptography>=45"
+.venv/bin/python -I codex_learning.py enable
+.venv/bin/python -I codex_learning.py status
+```
+
+看到 `enabled: true`，以及 `userPromptSubmit`、`stop` 都是 `trusted`，就可以重启 Codex，开始新对话。安装器只为这两条用户级 Hook 登记信任。请保留刚创建的 Python 虚拟环境。更新源码后重新运行 `enable`，已暂停的学习需要用 `resume` 恢复。
+
+### 试一次自动学习
+
+1. 在一个项目里告诉 Codex「最终决定，后台页面订单批量导出每个文件最多七百三十条记录，表头另算，各个分片都保留表头。请简短确认。」
+2. 等这轮答复结束，再运行上面的 `status`。首次成功提炼后，`last_batch` 为 `ok`，`learned` 是当前有效经验数。`pending` 表示还有多少轮待处理。
+3. 在同一个项目新开对话，问「后台页面订单批量导出，按之前定的方案，一千五百条记录会生成几个文件，算上表头各有多少行？」预期是 3 个文件，分别为 731、731 和 41 行。再次查看 `status`，`offered` 会统计提供过相关经验的轮次。
+
+提问时只查本机记录。后台按项目分批提炼，每 24 小时最多 8 批，通常间隔至少 90 秒。用量到限、网络中断或重启后，后续符合条件的对话会再次检查待处理内容。若 `last_batch` 为 `failed`，请核对登录、网络和账号能否使用 `gpt-6.1-terra`。
+
+### 暂停、排除和卸载
+
+在源码目录运行 `.venv/bin/python -I codex_learning.py`，末尾加上需要的命令。
+
+| 命令 | 效果 |
+| --- | --- |
+| `pause` / `resume` | 暂停或恢复采集、提炼和召回。暂停时丢弃未完成的学习，恢复后从新消息开始 |
+| `exclude "/完整目录"` / `include "/完整目录"` | 排除或恢复这个目录及子目录。排除会清掉该范围内待处理的内容 |
+| `uninstall` | 停用学习并移除这两条 Hook，保留已学经验。重启 Codex 后生效 |
+
+已经发出的提炼请求可能继续消耗额度，暂停或排除后会丢弃相应的在途结果。本机数据在 Codex 主目录的 `mybrain-learning` 下，默认是 `~/.codex/mybrain-learning`。对话片段和经验正文加密保存，密钥也在这个仅限当前用户访问的目录里。请把整个目录当作私人资料保管。这个版本按本机账户保存，笔记检索可另行接入。
 
 ## 通用版
+
+MyBrain 能从你的 Markdown 笔记里找出原话，标出文件名和行号。你可以直接在终端里查，也可以让支持本地 MCP 的助手帮你找。
 
 如果助手能操作本机文件和终端，可以直接把这段话发给它。
 
