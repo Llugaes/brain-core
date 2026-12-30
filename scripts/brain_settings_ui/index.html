@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>检索设置 · 外脑</title>
+  <link rel="stylesheet" href="/settings.css">
+  <script src="/settings.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <span class="brand"><span class="brand-mark" aria-hidden="true"></span>外脑 <span class="divider" aria-hidden="true">/</span> <span class="muted">设置</span></span>
+      <span class="local-label">本机临时会话</span>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="intro">
+      <h1>检索设置</h1>
+      <p>选择外脑在查找经验时使用的检索方式。</p>
+    </div>
+
+    <div class="layout">
+      <section class="panel settings" aria-labelledby="method-title">
+        <div class="section-head">
+          <h2 id="method-title">检索方式</h2>
+          <span class="current" id="current-mode">正在读取…</span>
+        </div>
+        <p class="active-detail" id="current-detail" role="status" hidden></p>
+        <form id="settings-form" autocomplete="off">
+          <fieldset id="settings-fields" disabled>
+            <legend class="screen-reader">选择检索方式</legend>
+            <div class="choices">
+              <label class="choice">
+                <input type="radio" name="source" value="off" checked>
+                <span><strong>基础检索</strong><small>结合前情、关键词和通用检查。</small></span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="source" value="local">
+                <span><strong>本地模型</strong><small>BGE-small-zh-v1.5</small></span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="source" value="compatible">
+                <span><strong>已有兼容服务</strong><small>填写 OpenAI 兼容地址和模型名。</small></span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="source" value="custom">
+                <span><strong>自定义 API</strong><small>默认使用 text-embedding-3-large。</small></span>
+              </label>
+              <label class="choice">
+                <input type="radio" name="source" value="openai">
+                <span><strong>OpenAI 官方 API</strong><small>只需填写 API Key，默认使用 text-embedding-3-large。</small></span>
+              </label>
+            </div>
+
+            <p id="local-note" class="note" hidden></p>
+            <div id="remote-fields" class="remote-fields" hidden>
+              <label class="field">
+                <span>OpenAI 兼容 API 地址</span>
+                <input id="base-url" type="url" inputmode="url" maxlength="2048" placeholder="https://api.openai.com/v1" aria-describedby="url-note" spellcheck="false" required>
+                <small id="url-note">远端请使用 HTTPS。本机回环地址也支持 HTTP。</small>
+              </label>
+              <label class="field">
+                <span>模型名</span>
+                <input id="model" type="text" maxlength="256" placeholder="输入服务提供的模型名" spellcheck="false" required>
+              </label>
+              <label class="field">
+                <span>API Key <small>选填</small></span>
+                <input id="api-key" type="password" maxlength="4096" placeholder="服务无需密钥时留空" autocomplete="new-password">
+              </label>
+              <label id="reuse-row" class="checkbox" hidden>
+                <input id="reuse-key" type="checkbox">
+                <span>使用这个地址已保存的 API Key</span>
+              </label>
+              <div class="consent">
+                <p id="remote-data">远端检索仅发送获准共享的脱敏经验和安全查询摘要。原始对话留在本机。</p>
+                <label class="checkbox">
+                  <input id="benchmark" type="checkbox" aria-describedby="remote-data">
+                  <span>允许此服务处理脱敏摘要，用于与历史检索结果对照。</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="actions">
+              <button type="submit" class="button" id="test">测试</button>
+              <button type="button" class="button primary" id="save" disabled>保存并启用</button>
+              <button type="button" class="button quiet" id="restore" disabled>恢复基础检索</button>
+            </div>
+          </fieldset>
+        </form>
+        <p class="status" id="feedback" role="status" aria-live="polite">正在读取本机设置…</p>
+      </section>
+
+      <aside class="panel privacy" aria-labelledby="privacy-title">
+        <h2 id="privacy-title">数据使用范围</h2>
+        <dl>
+          <div><dt>基础检索与本地模型</dt><dd>检索在本机完成。</dd></div>
+          <div><dt>远端 API</dt><dd>只发送获准共享的脱敏检查和通用主题词。原始对话留在本机。远端费用按服务商规则结算。</dd></div>
+          <div><dt>测试与历史对照</dt><dd>连接测试使用公开样例。远端历史对照需单独勾选同意。</dd></div>
+        </dl>
+      </aside>
+
+      <section class="panel comparison" aria-labelledby="comparison-title">
+        <div class="section-head">
+          <h2 id="comparison-title">最近对照结果</h2>
+          <button type="button" id="show-comparison" class="button quiet" disabled aria-expanded="false" aria-controls="comparison-results">查看结果</button>
+        </div>
+        <div id="comparison-results" hidden>
+          <p class="status" id="comparison-status" role="status"></p>
+          <p class="note">旧、新分别对应历史组与留出组。耗时为整批单次检索中位数，费用为整批向量调用折算，两个分组共用同一值。远端按每百万输入 token 0.13 美元估算，无用量回执时留空。</p>
+          <table id="comparison-table" hidden>
+            <thead><tr><th scope="col">检索方式</th><th scope="col">命中</th><th scope="col">误命中</th><th scope="col">耗时</th><th scope="col">费用</th></tr></thead>
+            <tbody id="comparison-rows"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="restore-dialog" aria-labelledby="restore-title">
+    <h2 id="restore-title">恢复基础检索？</h2>
+    <p>保存后，外脑将使用本机关键词查找经验。</p>
+    <div class="actions">
+      <button type="button" class="button" id="restore-cancel" autofocus>取消</button>
+      <button type="button" class="button primary" id="restore-confirm">确认恢复</button>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
