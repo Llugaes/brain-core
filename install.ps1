@@ -55,7 +55,8 @@ if (Test-Path -LiteralPath $state) {
 $migrate = $prior -and $old.id -ne $repoId
 if (!$prior -or $prior.removed -or $VerifyOnly -or $migrate) {
     $parent = [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')
-    $tmp = Join-Path $parent ('mybrain-' + [guid]::NewGuid().ToString('N'))
+    # Leave room for nested wheel license paths under Windows PowerShell 5.1.
+    $tmp = Join-Path $parent ('mybrain-' + [guid]::NewGuid().ToString('N').Substring(0,16))
     $null = New-Item -ItemType Directory -Path $tmp -ErrorAction Stop
     try {
         $zip = Join-Path $tmp $asset
@@ -63,7 +64,11 @@ if (!$prior -or $prior.removed -or $VerifyOnly -or $migrate) {
         Test-MyBrainArchive $zip
         if ($VerifyOnly) { Write-Output '已核对公开程序仓、发行文件摘要与签名。'; return }
         Add-Type -AssemblyName System.IO.Compression.FileSystem
-        [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp)
+        try {
+            [IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp)
+        } catch [IO.PathTooLongException] {
+            throw '临时目录路径过长，请在 PowerShell 7 中重新运行安装器。'
+        }
         $kit = Join-Path $tmp 'MyBrain-Setup'
         $setup = Join-Path $kit 'setup.py'
         $cli = Join-Path $kit 'python\python.exe'
@@ -71,7 +76,7 @@ if (!$prior -or $prior.removed -or $VerifyOnly -or $migrate) {
         if ($ch.id -ne $repoId -or $ch.key -cne $publisher) { throw '信任根校验失败。' }
         $null = Invoke-MyBrainNative $cli @('-I','-S','-B','-X','utf8',$setup,'install')
     } finally {
-        if ((Split-Path -Parent $tmp) -eq $parent -and (Split-Path -Leaf $tmp) -match '^mybrain-[0-9a-f]{32}$' -and (Test-Path -LiteralPath $tmp) -and (Get-Item -LiteralPath $tmp).FullName -eq $tmp -and !((Get-Item -LiteralPath $tmp).Attributes -band [IO.FileAttributes]::ReparsePoint) -and !(Get-ChildItem -LiteralPath $tmp -Attributes ReparsePoint -Recurse)) {
+        if ((Split-Path -Parent $tmp) -eq $parent -and (Split-Path -Leaf $tmp) -match '^mybrain-[0-9a-f]{16}$' -and (Test-Path -LiteralPath $tmp) -and (Get-Item -LiteralPath $tmp).FullName -eq $tmp -and !((Get-Item -LiteralPath $tmp).Attributes -band [IO.FileAttributes]::ReparsePoint) -and !(Get-ChildItem -LiteralPath $tmp -Attributes ReparsePoint -Recurse)) {
             Remove-Item -Recurse -LiteralPath $tmp
         }
     }
