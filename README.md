@@ -1,16 +1,56 @@
-# MyBrain · 给 Codex 的私人外脑
+# MyBrain · 本地 Markdown 外脑
 
-你可以直接问 Codex 笔记里写过什么，让它找出 Markdown 原文，标明文件名和行号。开启自动学习后，MyBrain 还会整理你确认过的项目约定和个人偏好，换个对话也能接着用。
+想查「周报遇到节假日怎么交」？MyBrain 能从你的 Markdown 笔记里找出原话，标出文件名和行号。你可以直接在终端里查，也可以让支持本地 MCP 的助手帮你找。
 
-| 你可以这样问 Codex | 用到的功能 |
-| --- | --- |
-| 周报碰上节假日要提前交还是顺延？帮我找出笔记里的原话。 | 查本机笔记，附上出处 |
-| 按我们上次定的导入规则，CSV 表头要区分大小写吗？ | 自动学习，回顾当前项目的决定 |
-| 帮我按平时给团队写周报的习惯整理这份草稿。 | 自动学习，参考适合这类读者的偏好 |
+| 选择 | 适用环境 | 可以做什么 |
+| --- | --- | --- |
+| [通用版](#通用版) | macOS、Linux、Windows，Python 3.10+ | 离线检索、回读原文、接入本地 stdio MCP 客户端 |
+| [Windows 安装包](#交给-codex-安装) | Windows x64，Codex 桌面端和 GitHub CLI | 查笔记、签名自动升级，按需开启自动学习和跨设备同步 |
+
+## 通用版
+
+如果助手能操作本机文件和终端，可以直接把这段话发给它。
+
+```text
+https://github.com/Llugaes/brain-core
+请按 README 安装 MyBrain 通用版，初始化默认笔记目录，检查检索是否可用。
+告诉我笔记放在哪里，以及怎样在当前客户端接入只读 MCP。
+```
+
+自己安装时，用 Git 克隆仓库，或[下载源码 ZIP](https://github.com/Llugaes/brain-core/archive/refs/heads/main.zip) 并解压。在有 `mybrain.py` 的目录里运行下面的命令。Windows 上可把 `python3` 换成 `py -3`。只需要带 SQLite FTS5 的 Python 标准库。
+
+```sh
+python3 mybrain.py init
+```
+
+打开命令输出的目录，默认是主目录下的 `MyBrain/我的笔记`。新建 UTF-8 文件 `周报.md`，第一行写「周报每周四提交，遇到节假日提前到上一个工作日。」已有笔记可以直接用，重复运行 `init` 会保留原文。
+
+```sh
+python3 mybrain.py search 周报
+python3 mybrain.py read "notes/周报.md" --line 1
+```
+
+第一条命令会列出匹配片段。第二条命令用结果里的 `path` 和 `line` 回读原文。`python3 mybrain.py status` 可以查看收录数量。
+
+**已有笔记目录？** 跳过初始化，在命令前加 `--notes` 和目录的绝对路径。例如 `python3 mybrain.py --notes "/data/我的笔记" search 周报`。每次只读选中的目录。请把笔记放在程序目录以外的专用文件夹里。
+
+### 交给助手查询
+
+运行 `python3 mybrain.py config`。用已有目录时，运行 `python3 mybrain.py --notes "/data/我的笔记" config`。把输出中的 `mybrain_notes` 合并到客户端的 `mcpServers`，或按客户端要求填写 `command` 和 `args`。配置包含本机路径，请保存在本机。重新连接后可以试试这个问题。
+
+> 请用 mybrain_notes 查「周报」，引用节假日提交规则，标出文件名和行号。
+
+客户端可以用 `memory_status` 查看数量、`memory_packet` 搜索、`memory_read` 回读。三个工具都只读。命令行检索在本机完成，索引只放在内存里。接入助手后，客户端会收到命中的原文，使用云端模型时这些片段可能随对话发出。
+
+MyBrain 会跳过隐藏目录、链接、`private` 和 `归档` 等目录、开头 YAML 中标记了 `private: true` 的笔记，以及大于 2 MiB 的文件。
+
+通用版随源码手动更新。在克隆的仓库里运行 `git pull --ff-only` 或重新下载 ZIP，然后重启客户端。移动源码后请重新生成配置。
 
 ## 交给 Codex 安装
 
-安装前，请在 **Windows x64** 上用自己的账号登录 Codex 桌面端和 GitHub CLI（`gh`）。程序仓公开可读。安装包自带 Python，普通用户权限即可安装。
+以下步骤适用于 **Windows x64 安装包**。如果你想让 Codex 记住上次定下的 CSV 导入规则，或沿用你给团队写周报的习惯，可以在这个版本里开启自动学习。
+
+安装前，请用自己的账号登录 Codex 桌面端和 GitHub CLI（`gh`）。程序仓公开可读。安装包自带 Python，普通用户权限即可安装。
 
 **正在用 2.0 或 2.1？** 用下面「只查笔记」的指令，让 Codex 在原 Windows 账户重跑一次新版安装器，接上公开更新源。已有的笔记、学习开关、暂停状态和个人同步设置都会保留。装有开发主仓的电脑继续用原来的 Git 同步入口。
 
@@ -66,7 +106,7 @@ Get-Content -LiteralPath $file -Encoding UTF8
 
 </details>
 
-## 装好以后
+### 装好以后
 
 1. 在文件资源管理器地址栏输入 `%USERPROFILE%\MyBrain`，双击 `管理外脑.cmd`，选 **1** 打开“我的笔记”。
 2. 在这里新建 `周报.md`，第一行写下「周报每周四提交，遇到节假日提前到上一个工作日。」用 UTF-8 编码保存。
@@ -78,7 +118,7 @@ Get-Content -LiteralPath $file -Encoding UTF8
 
 已有一整套 Markdown 笔记？选 **3** 以只读方式连接原来的文件夹，省去复制文件这一步。
 
-## 我的资料放在哪里？
+### 我的资料放在哪里？
 
 这个仓库只分发程序。笔记、学习记录、偏好、密钥和模型设置保存在你自己的 Windows 账户下。首次安装从空库开始，默认只在本机检索，无需绑定资料仓或填写密钥。跨设备同步、笔记正文同步、离线审核和向量服务由你分别决定。
 
@@ -97,7 +137,7 @@ Get-Content -LiteralPath $file -Encoding UTF8
 <details>
 <summary>换个对话，哪些内容能接着用？</summary>
 
-## 学习与整理
+### 学习与整理
 
 - **在同一个项目里**，MyBrain 优先参考你已确认的决定。默认聊天换会话后，只有前提相符、能对应到同一件事时才沿用。换到其他项目，只参考脱敏后的通用做法和有依据的个人偏好。你改口时，MyBrain 会回看原讨论，保留对象、条件和例外，证据不足的地方留待确认。
 - **学习范围**包括你发起的默认聊天、Git 项目和普通工程目录。MyBrain 根据当前对话识别目录，菜单 **6** 兼容已有工作区。升级沿用已有授权、暂停和目录排除设置，跳过此前未覆盖的历史对话。已开启学习的用户会随签名更新自动获得后台整理功能。

@@ -2,7 +2,15 @@
 
 这里是程序主本。scripts、templates、installer 和 tools 可在独立检出中维护。日常学习和个人规则不写进本仓库。签名私钥由发布者在仓库外保管，普通协作者不持有该密钥。
 
-## 检查与常规升级
+## 通用版
+
+根目录的 `mybrain.py` 直接从源码运行，和 Windows 安装包共用 `scripts/brain_library.py`、`memory_index.py`、`memory_read.py`。每个进程只绑定一个笔记目录，临时设置里的参考目录为空。MCP 工具的声明和调用共用参数白名单，避免将个人学习状态带入通用客户端。
+
+在仓库根目录运行 `python3 -B -X utf8 -m unittest discover -s tests -p test_mybrain.py -q`。测试用独立笔记目录，按生成的配置启动 MCP 子进程。修改通用入口或共用检索代码后，在 macOS、Linux 和 Windows 核对这组测试。
+
+通用入口随源码更新，信任来源是用户选定的仓库版本。它位于 Windows 签名包之外。修改共用的 `scripts` 或 `templates` 时仍须走下方的签名发布流程。
+
+## Windows 安装包检查与常规升级
 
 Windows x64 维护机使用 Python 3.13、Git 和 requirements-dev.txt 中的依赖。在仓库根执行。
 
